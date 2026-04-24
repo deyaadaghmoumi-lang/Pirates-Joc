@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Illa Aventura - Joc Pirates</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-image: url('images/fonsguay.png');
+            background-size: cover;
+            background-attachment: fixed;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            margin: 0;
+            padding: 20px;
+        }
+        
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .contenidor {
+            text-align: center;
+            background: rgba(0,0,0,0.4);
+            padding: 20px;
+            border-radius: 20px;
+            backdrop-filter: blur(3px);
+        }
+        
+        #stage {
+            position: relative;
+            width: 384px;
+            height: 384px;
+            margin: 0 auto;
+            border-radius: 10px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.5);
+            overflow: hidden;
+            border: 2px solid #ffd966;
+        }
+        
+        .cell {
+            display: block;
+            position: absolute;
+            width: 64px;
+            height: 64px;
+            background: transparent;
+            transition: all 0.05s ease;
+        }
+        
+        .info {
+            background: rgba(0,0,0,0.7);
+            padding: 10px;
+            border-radius: 10px;
+            margin-top: 15px;
+            color: white;
+            backdrop-filter: blur(4px);
+        }
+        
+        .info-stats {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+        
+        #vides, #puntuacio, #nivellJoc {
+            display: inline-block;
+            margin: 0 15px;
+            font-size: 18px;
+            font-weight: bold;
+            background: rgba(0,0,0,0.5);
+            padding: 5px 12px;
+            border-radius: 10px;
+        }
+        
+        #output {
+            background: rgba(0,0,0,0.6);
+            padding: 10px;
+            border-radius: 8px;
+            color: #ffd966;
+            width: 384px;
+            margin: 10px auto;
+            font-family: monospace;
+        }
+        
+        .game-title {
+            color: #ffd966;
+            text-shadow: 2px 2px 0 #5a3e1a;
+            margin-bottom: 10px;
+            font-size: 24px;
+            font-weight: bold;
+        }
+        
+        .controls-panel {
+            background: rgba(0,0,0,0.7);
+            backdrop-filter: blur(4px);
+            border-radius: 20px;
+            padding: 15px 25px;
+            margin-top: 20px;
+            border: 1px solid #ffd966;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: inline-block;
+            text-align: center;
+        }
+        
+        .controls-grid {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        .control-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255,255,255,0.1);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+        }
+        
+        .control-key {
+            background: #1a1a2e;
+            color: #ffd966;
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-weight: bold;
+            font-size: 12px;
+            border: 1px solid #ffaa55;
+        }
+        
+        .control-desc {
+            color: #e0e0e0;
+        }
+        
+        .control-icon {
+            font-size: 14px;
+        }
+        
+        .nivell-transition {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.9);
+            z-index: 999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: gold;
+            font-size: 36px;
+            font-weight: bold;
+            flex-direction: column;
+            animation: fadeOut 2s forwards;
+            pointer-events: none;
+        }
+        
+        @keyframes fadeOut {
+            0% { opacity: 1; }
+            70% { opacity: 1; }
+            100% { opacity: 0; visibility: hidden; }
+        }
+        
+        /* Pantalla de mort */
+        .death-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.95);
+            z-index: 1000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            animation: fadeIn 0.5s forwards;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        
+        .death-title {
+            font-size: 64px;
+            font-weight: bold;
+            color: #ff0000;
+            text-shadow: 0 0 20px #ff0000;
+            margin-bottom: 30px;
+            font-family: 'Segoe UI', Arial, sans-serif;
+        }
+        
+        .death-subtitle {
+            font-size: 24px;
+            color: #ffaa55;
+            margin-bottom: 40px;
+            text-align: center;
+        }
+        
+        .death-score {
+            font-size: 28px;
+            color: white;
+            margin-bottom: 30px;
+        }
+        
+        .death-button {
+            background: #ffaa55;
+            color: #1a1a2e;
+            padding: 12px 30px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: transform 0.2s, background 0.2s;
+        }
+        
+        .death-button:hover {
+            background: #ffcc88;
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    <div class="contenidor">
+        <div class="game-title">🏴‍☠️ ILLA AVENTURA 🏝️</div>
+        <div id="stage"></div>
+        
+        <div class="info">
+            <div class="info-stats">
+                <span id="vides">❤️ x 3</span>
+                <span id="puntuacio">🏆 Puntuació: 0</span>
+                <span id="nivellJoc">🌍 Nivell 1</span>
+            </div>
+        </div>
+        
+        <div id="output"></div>
+    </div>
+    
+    <div class="controls-panel">
+        <h3>🎮 CONTROLS</h3>
+        <div class="controls-grid">
+            <div class="control-item">
+                <span class="control-icon">⬆️</span>
+                <span class="control-key">FLETXA AMUNT</span>
+                <span class="control-desc">Moure amunt</span>
+            </div>
+            <div class="control-item">
+                <span class="control-icon">⬇️</span>
+                <span class="control-key">FLETXA AVALL</span>
+                <span class="control-desc">Moure avall</span>
+            </div>
+            <div class="control-item">
+                <span class="control-icon">⬅️</span>
+                <span class="control-key">FLETXA ESQUERRA</span>
+                <span class="control-desc">Moure esquerra</span>
+            </div>
+            <div class="control-item">
+                <span class="control-icon">➡️</span>
+                <span class="control-key">FLETXA DRETA</span>
+                <span class="control-desc">Moure dreta</span>
+            </div>
+            <div class="control-item">
+                <span class="control-icon">␣</span>
+                <span class="control-key">BARRA ESPAI</span>
+                <span class="control-desc">Reiniciar</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+
+var stage = document.querySelector("#stage");
+var output = document.querySelector("#output");
+
+// Variables per al moviment del fons
+var backgroundOffsetX = 0;
+var backgroundOffsetY = 0;
+
+window.addEventListener("keydown", keydownHandler, false);
+
+// ==================== CONFIGURACIÓ DELS NIVELLS ====================
+var nivellActual = 1;
+var MIDA_MAPA = 12;
+var FILES = MIDA_MAPA;
+var COLUMNES = MIDA_MAPA;
+
+// Variables del nivell 2
+var nivell2Activat = false;
+
+// Codis del mapa
+var AIGUA = 0;
+var ILLA = 1;
+var ILLA_GASTADA = 6;
+var PIRATA = 2;
+var CASA = 3;
+var VAIXELL = 4;
+var MONSTRE = 5;
+
+// Mida de cada cel·la en píxels
+var MIDACELA = 64;
+var FINESTRA_FILES = 6;
+var FINESTRA_COLUMNES = 6;
+
+// Variables globals
+var mapa = [];
+var objectesJoc = [];
+var filaVaixell, columnaVaixell;
+var filaMonstre, columnaMonstre;
+var casaFila, casaColumna;
+var menjar, or, experiencia, missatgeJoc;
+var puntuacio, vides, jocActiu;
+var offsetX, offsetY;
+
+// Tecles
+var AMUNT = 38;
+var AVALL = 40;
+var DRETA = 39;
+var ESQUERRA = 37;
+var ESPAI = 32;
+
+function mostrarPantallaMort(motiu) {
+    var deathScreen = document.createElement("div");
+    deathScreen.className = "death-screen";
+    
+    var icon = motiu.includes("MINOTAURE") ? "🐂" : "🐙";
+    var title = motiu.includes("MINOTAURE") ? "EL MINOTAURE T'HA ASSASSINAT!" : "EL MONSTRE MARÍ T'HA DEVORAT!";
+    
+    deathScreen.innerHTML = `
+        <div class="death-title">💀 GAME OVER 💀</div>
+        <div class="death-subtitle">${icon} ${title} ${icon}</div>
+        <div class="death-score">🏆 Puntuació final: ${puntuacio} 🏆</div>
+        <button class="death-button" onclick="location.reload()">🔄 JUGAR DE NOU</button>
+    `;
+    
+    document.body.appendChild(deathScreen);
+}
+
+function mostrarTransicioNivell() {
+    var div = document.createElement("div");
+    div.className = "nivell-transition";
+    div.innerHTML = "🌍 NIVELL 2 🌍<br>🌿 ILLA ESGALABROSA🌿";
+    document.body.appendChild(div);
+    setTimeout(function() {
+        if(div) div.remove();
+    }, 2000);
+}
+
+function carregarNivell2() {
+    console.log("Carregant nivell 2...");
+    nivellActual = 2;
+    nivell2Activat = true;
+    
+    FILES = MIDA_MAPA;
+    COLUMNES = MIDA_MAPA;
+    
+    stage.style.backgroundImage = "url('images/fons2nvl.png')";
+    stage.style.backgroundSize = "cover";
+    stage.style.backgroundPosition = "center";
+    stage.style.backgroundColor = "#1a3a2a";
+    
+    missatgeJoc = "🌿 NIVELL 2 - ILLA ESGALABROSA 🌿\nTroba el tresor! Les pocions et donen vides! PERÒ CUIDAT AMB EL MINOTAURE!";
+    
+    mapa = [];
+    objectesJoc = [];
+    for(var i = 0; i < FILES; i++) {
+        mapa[i] = [];
+        objectesJoc[i] = [];
+        for(var j = 0; j < COLUMNES; j++) {
+            mapa[i][j] = AIGUA;
+            objectesJoc[i][j] = 0;
+        }
+    }
+    
+    // Pocions (illes) - 14
+    for(var i = 0; i < 14; i++) {
+        var fila = Math.floor(Math.random() * FILES);
+        var col = Math.floor(Math.random() * COLUMNES);
+        if(mapa[fila][col] === AIGUA && !(fila === 0 && col === 0) && !(fila === FILES-1 && col === COLUMNES-1)) {
+            mapa[fila][col] = ILLA;
+        }
+    }
+    
+    // Serps (enemies) - 12
+    for(var i = 0; i < 12; i++) {
+        var fila = Math.floor(Math.random() * FILES);
+        var col = Math.floor(Math.random() * COLUMNES);
+        if(mapa[fila][col] === AIGUA && !(fila === 0 && col === 0)) {
+            mapa[fila][col] = PIRATA;
+        }
+    }
+    
+    // Tresor (objectiu)
+    do {
+        casaFila = Math.floor(Math.random() * (FILES - 4)) + 2;
+        casaColumna = Math.floor(Math.random() * (COLUMNES - 4)) + 2;
+    } while(mapa[casaFila][casaColumna] !== AIGUA);
+    mapa[casaFila][casaColumna] = CASA;
+    
+    // Personatge a (0,0)
+    filaVaixell = 0;
+    columnaVaixell = 0;
+    objectesJoc[filaVaixell][columnaVaixell] = VAIXELL;
+    
+    // Minotaure (monstre)
+    do {
+        filaMonstre = Math.floor(Math.random() * FILES);
+        columnaMonstre = Math.floor(Math.random() * COLUMNES);
+    } while((filaMonstre === filaVaixell && columnaMonstre === columnaVaixell) || mapa[filaMonstre][columnaMonstre] !== AIGUA);
+    objectesJoc[filaMonstre][columnaMonstre] = MONSTRE;
+    
+    offsetX = 0;
+    offsetY = 0;
+    
+    window.removeEventListener("keydown", keydownHandler, false);
+    window.addEventListener("keydown", keydownHandler, false);
+    
+    jocActiu = true;
+    
+    actualitzarCamera();
+    render();
+    actualitzaPantalla();
+    
+    document.getElementById("nivellJoc").innerHTML = "🌍 Nivell 2: Illa esgalabrosa (Minotaure letal)";
+    console.log("Nivell 2 carregat correctament");
+}
+
+function reiniciarJoc() {
+    console.log("Reiniciant joc...");
+    nivellActual = 1;
+    nivell2Activat = false;
+    FILES = MIDA_MAPA;
+    COLUMNES = MIDA_MAPA;
+    
+    stage.style.backgroundImage = "url('images/fonsmar.png')";
+    stage.style.backgroundSize = "cover";
+    stage.style.backgroundPosition = "center";
+    
+    menjar = 15;
+    or = 15;
+    experiencia = 0;
+    puntuacio = 0;
+    vides = 3;
+    jocActiu = true;
+    missatgeJoc = "🌊 Joc reiniciat! Utilitza les fletxes per navegar. COMPTE AMB EL MONSTRE MARÍ!";
+    
+    mapa = [];
+    objectesJoc = [];
+    for(var i = 0; i < FILES; i++) {
+        mapa[i] = [];
+        objectesJoc[i] = [];
+        for(var j = 0; j < COLUMNES; j++) {
+            mapa[i][j] = AIGUA;
+            objectesJoc[i][j] = 0;
+        }
+    }
+    
+    // Illes aleatòries
+    for(var i = 0; i < 14; i++) {
+        var fila = Math.floor(Math.random() * FILES);
+        var col = Math.floor(Math.random() * COLUMNES);
+        if(mapa[fila][col] === AIGUA && !(fila === 0 && col === 0) && !(fila === FILES-1 && col === COLUMNES-1)) {
+            mapa[fila][col] = ILLA;
+        }
+    }
+    
+    // Pirates aleatoris
+    for(var i = 0; i < 12; i++) {
+        var fila = Math.floor(Math.random() * FILES);
+        var col = Math.floor(Math.random() * COLUMNES);
+        if(mapa[fila][col] === AIGUA && !(fila === 0 && col === 0)) {
+            mapa[fila][col] = PIRATA;
+        }
+    }
+    
+    // Casa
+    casaFila = Math.floor(Math.random() * (FILES - 4)) + 3;
+    casaColumna = Math.floor(Math.random() * (COLUMNES - 4)) + 3;
+    mapa[casaFila][casaColumna] = CASA;
+    
+    // Vaixell a (0,0)
+    filaVaixell = 0;
+    columnaVaixell = 0;
+    objectesJoc[filaVaixell][columnaVaixell] = VAIXELL;
+    
+    // Monstre marí (monstre)
+    do {
+        filaMonstre = Math.floor(Math.random() * FILES);
+        columnaMonstre = Math.floor(Math.random() * COLUMNES);
+    } while((filaMonstre === filaVaixell && columnaMonstre === columnaVaixell) || mapa[filaMonstre][columnaMonstre] !== AIGUA);
+    objectesJoc[filaMonstre][columnaMonstre] = MONSTRE;
+    
+    offsetX = 0;
+    offsetY = 0;
+    
+    window.removeEventListener("keydown", keydownHandler, false);
+    window.addEventListener("keydown", keydownHandler, false);
+    
+    actualitzarCamera();
+    render();
+    actualitzaPantalla();
+    
+    document.getElementById("nivellJoc").innerHTML = "🌍 Nivell 1: Aigües perilloses (Monstre marí letal)";
+    console.log("Joc reiniciat correctament");
+}
+
+function actualitzarFons() {
+    var targetOffsetX = (offsetX * MIDACELA * 0.2) % 384;
+    var targetOffsetY = (offsetY * MIDACELA * 0.2) % 384;
+    
+    backgroundOffsetX = targetOffsetX;
+    backgroundOffsetY = targetOffsetY;
+    
+    stage.style.backgroundPosition = -backgroundOffsetX + "px " + -backgroundOffsetY + "px";
+}
+
+function actualitzaPantalla() {
+    document.getElementById("vides").innerHTML = "❤️ x " + vides;
+    document.getElementById("puntuacio").innerHTML = "🏆 Puntuació: " + puntuacio;
+}
+
+function actualitzarCamera() {
+    offsetX = columnaVaixell - Math.floor(FINESTRA_COLUMNES / 2);
+    offsetY = filaVaixell - Math.floor(FINESTRA_FILES / 2);
+    
+    offsetX = Math.max(0, Math.min(offsetX, COLUMNES - FINESTRA_COLUMNES));
+    offsetY = Math.max(0, Math.min(offsetY, FILES - FINESTRA_FILES));
+    
+    actualitzarFons();
+}
+
+function keydownHandler(event)
+{
+    var tecla = event.keyCode;
+    
+    if(tecla !== AMUNT && tecla !== AVALL && tecla !== DRETA && tecla !== ESQUERRA && tecla !== ESPAI) {
+        event.preventDefault();
+        return;
+    }
+    
+    if(event.keyCode === ESPAI) {
+        reiniciarJoc();
+        return;
+    }
+    
+    if (!jocActiu) return;
+    
+    var moviment = false;
+    var novaFila = filaVaixell;
+    var novaColumna = columnaVaixell;
+    
+    switch(event.keyCode)
+    {
+        case AMUNT:
+            if(filaVaixell > 0){
+                novaFila = filaVaixell - 1;
+                novaColumna = columnaVaixell;
+                moviment = true;
+            }
+        break;
+
+        case AVALL:
+            if(filaVaixell < FILES - 1 ){
+                novaFila = filaVaixell + 1;
+                novaColumna = columnaVaixell;
+                moviment = true;
+            }
+        break;
+
+        case ESQUERRA:
+            if(columnaVaixell > 0){
+                novaFila = filaVaixell;
+                novaColumna = columnaVaixell - 1;
+                moviment = true;
+            }
+        break;
+
+        case DRETA:
+            if(columnaVaixell < COLUMNES - 1)
+            {
+                novaFila = filaVaixell;
+                novaColumna = columnaVaixell + 1;
+                moviment = true;
+            }
+        break;
+    }
+    
+    if(moviment) {
+        // Moure el vaixell a la nova posició
+        objectesJoc[filaVaixell][columnaVaixell] = 0;
+        filaVaixell = novaFila;
+        columnaVaixell = novaColumna;
+        objectesJoc[filaVaixell][columnaVaixell] = VAIXELL;
+        
+        if(!nivell2Activat) {
+            menjar--;
+        }
+        
+        actualitzarCamera();
+        
+        // COMPROVAR COL·LISIÓ AMB EL MONSTRE
+        if(filaVaixell === filaMonstre && columnaVaixell === columnaMonstre) {
+            // MORT INSTANTÀNIA
+            jocActiu = false;
+            
+            // Eliminar el vaixell del mapa (desapareix)
+            objectesJoc[filaVaixell][columnaVaixell] = 0;
+            
+            // Actualitzar el render per veure que el vaixell ha desaparegut
+            render();
+            
+            var motiu = nivell2Activat ? "MINOTAURE" : "MONSTRE_MARI";
+            mostrarPantallaMort(motiu);
+            return;
+        }
+        
+        // Comprovar altres caselles
+        if(mapa[filaVaixell][columnaVaixell] === PIRATA) {
+            combatre();
+        }
+        else if(mapa[filaVaixell][columnaVaixell] === ILLA) {
+            if(nivell2Activat) {
+                vides++;
+                puntuacio += 10;
+                missatgeJoc = "🧪 HAS TROBAT UNA POCIÓ! 🧪\nGuanyes 1 vida! 💚";
+                mapa[filaVaixell][columnaVaixell] = ILLA_GASTADA;
+                actualitzaPantalla();
+            } else {
+                comerciar();
+            }
+        }
+        else if(mapa[filaVaixell][columnaVaixell] === CASA) {
+            if(nivell2Activat) {
+                finalJoc();
+            } else {
+                jocActiu = false;
+                missatgeJoc = "🏆 HAS COMPLETAT EL NIVELL 1! 🏆\nPrepara't per al NIVELL 2!";
+                render();
+                mostrarTransicioNivell();
+                setTimeout(function() {
+                    carregarNivell2();
+                }, 2000);
+            }
+        }
+        else {
+            missatgeJoc = nivell2Activat ? "🌿 Camines per la illa esgalabrosa..." : "🌊 Navegues per aigües obertes.";
+        }
+        
+        // Moure el monstre
+        moureMonstre();
+        
+        // Tornar a comprovar col·lisió després de moure el monstre
+        if(filaVaixell === filaMonstre && columnaVaixell === columnaMonstre) {
+            jocActiu = false;
+            objectesJoc[filaVaixell][columnaVaixell] = 0;
+            render();
+            var motiu = nivell2Activat ? "MINOTAURE" : "MONSTRE_MARI";
+            mostrarPantallaMort(motiu);
+            return;
+        }
+        
+        if(!nivell2Activat && (menjar <= 0 || or <= 0)) {
+            vides--;
+            actualitzaPantalla();
+            
+            if(vides <= 0) {
+                jocActiu = false;
+                missatgeJoc = "💀💀💀 GAME OVER 💀💀💀\nT'has quedat sense recursos!\n\n🔄 Prem ESPAI per jugar de nou!";
+                render();
+            } else {
+                menjar = 15;
+                or = 15;
+                missatgeJoc = "⚠️ Has perdut una vida per falta de menjar o or! ⚠️\nValors reiniciats.";
+                render();
+            }
+        }
+    }
+    
+    render();
+    actualitzaPantalla();
+}
+
+function moureMonstre(){
+    if (!jocActiu) return;
+    
+    var AMUNT = 1;
+    var AVALL = 2;
+    var ESQUERRA = 3;
+    var DRETA = 4;
+
+    var direccionsValides = [];
+    var direccio = undefined;
+
+    if(filaMonstre > 0) {
+        var celdaDalt = mapa[filaMonstre - 1][columnaMonstre];
+        if (celdaDalt === AIGUA) direccionsValides.push(AMUNT); 
+    }
+    if(filaMonstre < FILES - 1) {
+        var celdaBaix = mapa[filaMonstre + 1][columnaMonstre];
+        if (celdaBaix === AIGUA) direccionsValides.push(AVALL); 
+    }
+    if(columnaMonstre > 0) {
+        var celdaEsquerra = mapa[filaMonstre][columnaMonstre - 1];
+        if (celdaEsquerra === AIGUA) direccionsValides.push(ESQUERRA); 
+    }
+    if(columnaMonstre < COLUMNES - 1) {
+        var celdaDreta = mapa[filaMonstre][columnaMonstre + 1];
+        if (celdaDreta === AIGUA) direccionsValides.push(DRETA); 
+    }
+
+    if(direccionsValides.length > 0) {
+        var numeroAleatori = Math.floor(Math.random() * direccionsValides.length);
+        direccio = direccionsValides[numeroAleatori];
+
+        objectesJoc[filaMonstre][columnaMonstre] = 0;
+
+        switch(direccio) {
+            case AMUNT:
+                objectesJoc[--filaMonstre][columnaMonstre] = MONSTRE;
+            break;
+            case AVALL:
+                objectesJoc[++filaMonstre][columnaMonstre] = MONSTRE;
+            break;
+            case ESQUERRA:
+                objectesJoc[filaMonstre][--columnaMonstre] = MONSTRE;
+            break;
+            case DRETA:
+                objectesJoc[filaMonstre][++columnaMonstre] = MONSTRE;
+            break;
+        }
+    }
+}
+
+function combatre(){
+    var forcaVaixell = Math.ceil((menjar + or) / 2);
+    var forcaPirata = Math.ceil(Math.random() * forcaVaixell * 2);
+
+    if(forcaPirata > forcaVaixell) {
+        var orRobat = Math.round(forcaPirata / 2);
+        or -= orRobat;
+        experiencia += 1;
+
+        missatgeJoc = (nivell2Activat ? "⚔️ COMBAT AMB LA SERP ⚔️\n❌ PERDS! Et roben " : "⚔️ COMBAT ⚔️\n❌ PERDS! Et roben ") + orRobat + " monedes d'or.\n"
+          + "⚓ Força: " + forcaVaixell
+          + " | 🐍 Força enemic: " + forcaPirata;
+        
+        vides--;
+        actualitzaPantalla();
+        
+        if(vides <= 0) {
+            jocActiu = false;
+            missatgeJoc = "💀 GAME OVER 💀\nHas perdut totes les vides!\n\n🔄 Prem ESPAI per jugar de nou!";
+            render();
+        }
+    } else {
+        var orGuanyat = Math.round(forcaPirata / 2);
+        or += orGuanyat;
+        experiencia += 2;
+
+        missatgeJoc = (nivell2Activat ? "⚔️ COMBAT AMB LA SERP ⚔️\n✅ GUANYES! Obtens " : "⚔️ COMBAT ⚔️\n✅ GUANYES! Obtens ") + orGuanyat + " monedes d'or.\n"
+          + "⚓ Força: " + forcaVaixell
+          + " | 🐍 Força enemic: " + forcaPirata;
+        
+        puntuacio += 10;
+        
+        mapa[filaVaixell][columnaVaixell] = AIGUA;
+    }
+}
+
+function comerciar(){
+    var menjarIlla = experiencia + or;
+    var cost = Math.ceil(Math.random() * menjarIlla);
+    
+    if (or > cost) {
+        menjar += menjarIlla;
+        or -= cost;
+        experiencia += 2;
+
+        missatgeJoc = "🏝️ COMERÇ 🏝️\n🍃 Compres " + menjarIlla + " cocos\n"
+           + "💰 Preu: " + cost + " monedes d'or.";
+        
+        puntuacio += 5;
+        
+        mapa[filaVaixell][columnaVaixell] = ILLA_GASTADA;
+    } else {   
+        experiencia += 1;
+        missatgeJoc = "🏝️ COMERÇ 🏝️\n❌ No tens prou or per comprar menjar!";
+    }
+}
+
+function finalJoc(){
+    jocActiu = false;
+    
+    if(nivell2Activat && mapa[filaVaixell][columnaVaixell] === CASA) {
+        var puntuacioFinal = puntuacio + or + experiencia + (vides * 50);
+        missatgeJoc = "🏆 ENHORABONA! 🏆\n✨ HAS COMPLETAT EL JOC! ✨\n🎉 Has trobat el tresor! 🎉\n⭐ Puntuació final: " + puntuacioFinal + " ⭐\n\n🔄 Prem ESPAI per jugar de nou!";
+    } else if(mapa[filaVaixell][columnaVaixell] === CASA) {
+        return;
+    } else {
+        missatgeJoc = "💀 GAME OVER 💀\n\n🔄 Prem ESPAI per jugar de nou!";
+    }
+    render();
+}
+
+function render()
+{
+    if(stage.hasChildNodes()) {
+        for (var i=0; i < FINESTRA_FILES * FINESTRA_COLUMNES; i++) {
+            stage.removeChild(stage.firstChild);
+        }
+    }
+    
+    for(var fila = 0; fila < FINESTRA_FILES; fila++) {
+        for(var columna = 0; columna < FINESTRA_COLUMNES; columna++) {
+            var mapaFila = offsetY + fila;
+            var mapaColumna = offsetX + columna;
+            
+            var celda = document.createElement("img");
+            celda.setAttribute("class", "cell");
+            stage.appendChild(celda);
+            
+            celda.style.filter = "none";
+            
+            if(mapaFila >= 0 && mapaFila < FILES && mapaColumna >= 0 && mapaColumna < COLUMNES) {
+                switch(mapa[mapaFila][mapaColumna]) { 
+                    case AIGUA:
+                        celda.src = "images/water.png";
+                        break;
+                    case ILLA:
+                        if(nivell2Activat) {
+                            celda.src = "images/curacio.png";
+                        } else {
+                            celda.src = "images/islalol.png";
+                        }
+                        break;
+                    case ILLA_GASTADA:
+                        if(nivell2Activat) {
+                            celda.src = "images/curacio.png";
+                            celda.style.filter = "brightness(0.5) grayscale(0.7)";
+                        } else {
+                            celda.src = "images/islalol.png";
+                            celda.style.filter = "brightness(0.5) grayscale(0.7)";
+                        }
+                        break;
+                    case PIRATA:
+                        if(nivell2Activat) {
+                            celda.src = "images/serp.png";
+                        } else {
+                            celda.src = "images/pirataguay.png";
+                        }
+                        break;
+                    case CASA:
+                        if(nivell2Activat) {
+                            celda.src = "images/tresor.png";
+                        } else {
+                            celda.src = "images/home.png";
+                        }
+                        break;
+                    default:
+                        celda.src = "images/water.png";
+                }
+                
+                switch(objectesJoc[mapaFila][mapaColumna]) { 
+                    case VAIXELL:
+                        if(nivell2Activat) {
+                            celda.src = "images/mainpj.png";
+                        } else {
+                            celda.src = "images/ship.png";
+                        }
+                        celda.style.filter = "none";
+                        break;
+                    case MONSTRE:
+                        if(nivell2Activat) {
+                            celda.src = "images/minotaure.png";
+                        } else {
+                            celda.src = "images/monster.png";
+                        }
+                        break;
+                }
+            } else {
+                celda.src = "images/water.png";
+            }
+            
+            celda.style.top = fila * MIDACELA + "px";
+            celda.style.left = columna * MIDACELA + "px";
+        }
+    }
+    
+    output.innerHTML = missatgeJoc;
+    output.innerHTML += "<br><br>💰 Or: " + or + " 🍞 Menjar: " + (nivell2Activat ? "♾️" : menjar) + " ⭐ Experiència: " + experiencia;
+}
+
+reiniciarJoc();
+
+</script>
+</body>
+</html>
